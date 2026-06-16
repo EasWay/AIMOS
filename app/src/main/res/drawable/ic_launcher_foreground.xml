@@ -1,0 +1,62 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- Outer ambient circle highlight -->
+    <path
+        android:fillColor="#1A84C318"
+        android:pathData="M54,54m-40,0a40,40 0,1 1,80 0a40,40 0,1 1,-80 0" />
+
+    <!-- Outer shield border -->
+    <path
+        android:strokeColor="#A3E635"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M54,22 L82,34 L82,62 C82,78 68,88 54,92 C40,88 26,78 26,62 L26,34 Z" />
+
+    <!-- Graduation cap overlay -->
+    <!-- Cap Diamond/Board -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28 L76,37 L54,46 L32,37 Z" />
+        
+    <!-- Cap Skull/Box -->
+    <path
+        android:fillColor="#A3E635"
+        android:pathData="M43,41.5 L43,49 C43,53 65,53 65,49 L65,41.5 L54,46 Z" />
+        
+    <!-- Tassel -->
+    <path
+        android:strokeColor="#A3E635"
+        android:strokeWidth="1.5"
+        android:fillColor="#00000000"
+        android:pathData="M54,37 L72,44 L72,52" />
+    <path
+        android:fillColor="#A3E635"
+        android:pathData="M70.5,52 L73.5,52 L73.5,56 L70.5,56 Z" />
+
+    <!-- Open Book / Pages under the cap -->
+    <!-- Left page -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,58 C42,58 48,60 52,63 L52,78 C48,75 42,73 36,73 Z" />
+    
+    <!-- Right page -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M72,58 C66,58 60,60 56,63 L56,78 C60,75 66,73 72,73 Z" />
+
+    <!-- Book Center Divider -->
+    <path
+        android:fillColor="#A3E635"
+        android:pathData="M53,63.5 L55,63.5 L55,79 L53,79 Z" />
+
+    <!-- Small Star of Excellence / achievement -->
+    <path
+        android:fillColor="#A3E635"
+        android:pathData="M54,48 L56,51 L59,51 L56.5,53 L57.5,56 L54,54 L50.5,56 L51.5,53 L49,51 L52,51 Z" />
+        
+</vector>

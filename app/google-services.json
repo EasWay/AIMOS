@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "7885098421",
+    "firebase_url": "https://aimos-138c0-default-rtdb.firebaseio.com",
+    "project_id": "aimos-138c0",
+    "storage_bucket": "aimos-138c0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:7885098421:android:5acf766572fc7974d0ddfc",
+        "android_client_info": {
+          "package_name": "com.aimos.app.abxjq"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyADKaQ2ibBU0zvZYxbyoPPBtzHF-bioNxc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
