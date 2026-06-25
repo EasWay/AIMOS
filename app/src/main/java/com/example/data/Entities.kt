@@ -11,7 +11,9 @@ data class Task(
     val description: String = "",
     val category: String = "",
     val isCompleted: Boolean = false,
-    val timeToComplete: String = ""
+    val timeToComplete: String = "",
+    val authorEmail: String = "",
+    val lastUpdatedBy: String = ""
 )
 
 @Entity(tableName = "courses")
@@ -48,7 +50,9 @@ data class Question(
     val status: String = "Pending",
     val answer: String? = null,
     val imageUri: String? = null,
-    val answerImageUri: String? = null
+    val answerImageUri: String? = null,
+    val authorEmail: String = "",
+    val lastUpdatedBy: String = ""
 )
 
 @Entity(tableName = "reflections")
@@ -57,7 +61,8 @@ data class Reflection(
     val firebaseKey: String = "",
     val date: String = "",
     val content: String = "",
-    val mood: String = ""
+    val mood: String = "",
+    val authorEmail: String = ""
 )
 
 @Entity(tableName = "mentor_sessions")
@@ -66,7 +71,8 @@ data class MentorSession(
     val firebaseKey: String = "",
     val nextSessionDate: String = "",
     val agenda: String = "",
-    val feedback: String = ""
+    val feedback: String = "",
+    val authorEmail: String = ""
 )
 
 @Dao

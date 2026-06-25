@@ -5,7 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities = [Task::class, Course::class, AcademicClass::class, Question::class, Reflection::class, MentorSession::class], version = 7, exportSchema = false)
+@Database(entities = [Task::class, Course::class, AcademicClass::class, Question::class, Reflection::class, MentorSession::class], version = 8, exportSchema = false)
 abstract class AimosDatabase : RoomDatabase() {
     abstract fun aimosDao(): AimosDao
     

@@ -39,25 +39,32 @@ function setupListeners() {
   const processedTasks = new Set();
   const processedQuestions = new Set();
   const processedSessions = new Set();
-  let initLoad = { tasks: true, questions: true, sessions: true };
+  const processedReflections = new Set();
+  let initLoad = { tasks: true, questions: true, sessions: true, reflections: true };
 
   // Pre-load existing keys to prevent blasting notifications on server start
   db.ref('tasks').once('value', (snap) => {
     snap.forEach(c => { processedTasks.add(c.key); });
     initLoad.tasks = false;
-    console.log(`Loaded ${processedTasks.size} existing tasks. Listening for new tasks...`);
+    console.log(`[VERBOSE] Loaded ${processedTasks.size} existing tasks. Listening for new tasks...`);
   });
 
   db.ref('questions').once('value', (snap) => {
     snap.forEach(c => { processedQuestions.add(c.key); });
     initLoad.questions = false;
-    console.log(`Loaded ${processedQuestions.size} existing questions. Listening for new questions...`);
+    console.log(`[VERBOSE] Loaded ${processedQuestions.size} existing questions. Listening for new questions...`);
   });
 
   db.ref('mentor_sessions').once('value', (snap) => {
     snap.forEach(c => { processedSessions.add(c.key); });
     initLoad.sessions = false;
-    console.log(`Loaded ${processedSessions.size} existing sessions. Listening for new sessions...`);
+    console.log(`[VERBOSE] Loaded ${processedSessions.size} existing sessions. Listening for new sessions...`);
+  });
+
+  db.ref('reflections').once('value', (snap) => {
+    snap.forEach(c => { processedReflections.add(c.key); });
+    initLoad.reflections = false;
+    console.log(`[VERBOSE] Loaded ${processedReflections.size} existing reflections. Listening for new reflections...`);
   });
 
   // 1. Listen for new Tasks
@@ -66,7 +73,13 @@ function setupListeners() {
     if (!processedTasks.has(snapshot.key)) {
       processedTasks.add(snapshot.key);
       const task = snapshot.val();
-      sendNotificationToAll("New Task Added", `A new task was created: ${task.title || 'Untitled'}`);
+      console.log("[VERBOSE] New task added:", JSON.stringify(task));
+      const isTutor = task.authorEmail === "godfredfokuo199@gmail.com";
+      const notifTitle = isTutor ? "Godfred assigned a task" : "New personal task";
+      const notifMessage = isTutor 
+        ? `Godfred added a new task to your routine: ${task.title || 'Untitled'}` 
+        : `Excel added a new study task: ${task.title || 'Untitled'}`;
+      sendNotificationToOtherUser(task.authorEmail, notifTitle, notifMessage);
     }
   });
 
@@ -74,9 +87,19 @@ function setupListeners() {
   db.ref('tasks').on('child_changed', (snapshot) => {
     if (initLoad.tasks) return;
     const task = snapshot.val();
-    if (task.completed === true) {
-       sendNotificationToAll("Task Completed!", `Task '${task.title}' was marked as completed.`);
-    }
+    console.log("[VERBOSE] Task changed:", JSON.stringify(task));
+    const completedState = task.completed === true;
+    const lastUpdatedBy = task.lastUpdatedBy || task.authorEmail;
+    const title = completedState ? "Task Completed!" : "Task Reopened";
+    
+    const isTutor = lastUpdatedBy === "godfredfokuo199@gmail.com";
+    const authorText = isTutor ? "Godfred" : "Excel";
+    const actionText = completedState ? "completed" : "reopened";
+    const notifMessage = (completedState && !isTutor) 
+      ? `Excel crushed it! She completed: '${task.title || 'Untitled'}'.` 
+      : `${authorText} ${actionText} '${task.title || 'Untitled'}'.`;
+      
+    sendNotificationToOtherUser(lastUpdatedBy, title, notifMessage);
   });
 
   // 2. Listen for new Questions
@@ -85,7 +108,13 @@ function setupListeners() {
     if (!processedQuestions.has(snapshot.key)) {
       processedQuestions.add(snapshot.key);
       const question = snapshot.val();
-      sendNotificationToAll("New Block Logged", `A new question/blocker was added for ${question.course || 'a course'}.`);
+      console.log("[VERBOSE] New question added:", JSON.stringify(question));
+      const isTutor = question.authorEmail === "godfredfokuo199@gmail.com";
+      const notifTitle = "New Question Logged";
+      const notifMessage = isTutor 
+        ? `Godfred highlighted a question for ${question.course || 'a course'}. Check it before our meeting.` 
+        : `Excel logged a blocker for ${question.course || 'a course'}. Queue updated.`;
+      sendNotificationToOtherUser(question.authorEmail, notifTitle, notifMessage);
     }
   });
 
@@ -93,8 +122,15 @@ function setupListeners() {
   db.ref('questions').on('child_changed', (snapshot) => {
     if (initLoad.questions) return;
     const question = snapshot.val();
+    console.log("[VERBOSE] Question changed:", JSON.stringify(question));
     if (question.status === 'Answered') {
-      sendNotificationToAll("Feedback Loop Updated", `Question answered: ${question.answer?.substring(0, 50)}...`);
+      const lastUpdatedBy = question.lastUpdatedBy || "godfredfokuo199@gmail.com";
+      const isTutor = lastUpdatedBy === "godfredfokuo199@gmail.com";
+      const notifTitle = "Feedback Loop Updated";
+      const notifMessage = isTutor 
+        ? `Godfred provided detailed feedback for your ${question.course || 'a course'} question. Dive in!` 
+        : `Excel added notes to the ${question.course || 'a course'} question.`;
+      sendNotificationToOtherUser(lastUpdatedBy, notifTitle, notifMessage);
     }
   });
 
@@ -104,15 +140,98 @@ function setupListeners() {
     if (!processedSessions.has(snapshot.key)) {
        processedSessions.add(snapshot.key);
        const session = snapshot.val();
-       sendNotificationToAll("Tutorship Loop Updated", `New session scheduled for ${session.nextSessionDate || 'soon'}.`);
+       console.log("[VERBOSE] New session added:", JSON.stringify(session));
+       const isTutor = session.authorEmail === "godfredfokuo199@gmail.com";
+       const notifTitle = "Tutorship Loop Updated";
+       const formattedDate = session.nextSessionDate || 'soon';
+       const notifMessage = isTutor 
+         ? `Godfred scheduled a meeting with you for ${formattedDate}. Check it out.` 
+         : `Excel scheduled a meeting for ${formattedDate}. Check it out.`;
+       sendNotificationToOtherUser(session.authorEmail, notifTitle, notifMessage);
+     }
+  });
+
+  // 4. Listen for new Reflections
+  db.ref('reflections').on('child_added', (snapshot) => {
+    if (initLoad.reflections) return;
+    if (!processedReflections.has(snapshot.key)) {
+      processedReflections.add(snapshot.key);
+      const reflection = snapshot.val();
+      console.log("[VERBOSE] New reflection added:", JSON.stringify(reflection));
+      const isTutor = reflection.authorEmail === "godfredfokuo199@gmail.com";
+      const notifTitle = "Journal Logged";
+      const notifMessage = isTutor 
+        ? "Godfred dropped some thoughts in the journal." 
+        : "Excel poured her thoughts into today's journal. Streak maintained!";
+      sendNotificationToOtherUser(reflection.authorEmail, notifTitle, notifMessage);
     }
   });
+
+  async function sendNotificationToOtherUser(senderEmail, title, body) {
+    try {
+      if (!senderEmail) {
+        console.log("[VERBOSE] No senderEmail provided. Sending to all users as a fallback.");
+        await sendNotificationToAll(title, body);
+        return;
+      }
+      const cleanSender = senderEmail.trim().toLowerCase();
+      let recipientEmail = "";
+      if (cleanSender === "godfredfokuo199@gmail.com") {
+        recipientEmail = "exceltrineabenantewusu@gmail.com";
+      } else if (cleanSender === "exceltrineabenantewusu@gmail.com") {
+        recipientEmail = "godfredfokuo199@gmail.com";
+      } else {
+        console.log(`[VERBOSE] Unknown sender email: ${senderEmail}. Sending to all users as a fallback.`);
+        await sendNotificationToAll(title, body);
+        return;
+      }
+
+      console.log(`[VERBOSE] Sender: ${cleanSender}, Determined Recipient: ${recipientEmail}`);
+
+      const base64Recipient = Buffer.from(recipientEmail).toString('base64');
+      const userSnapshot = await db.ref(`users/${base64Recipient}`).once('value');
+      const userData = userSnapshot.val();
+      if (!userData || !userData.fcmToken) {
+        console.log(`[VERBOSE] Target FCM token not found for ${recipientEmail} under base64 key ${base64Recipient}. Sending to all users as fallback.`);
+        
+        // Log all user keys to help debugging
+        const allUsersSnapshot = await db.ref('users').once('value');
+        console.log("[VERBOSE] Current user database state:", JSON.stringify(allUsersSnapshot.val()));
+        
+        await sendNotificationToAll(title, body);
+        return;
+      }
+
+      const message = {
+        notification: { title, body },
+        token: userData.fcmToken,
+        android: {
+          priority: "high",
+          notification: {
+            sound: "default"
+          }
+        },
+        data: {
+          title: title,
+          body: body
+        }
+      };
+
+      const response = await admin.messaging().send(message);
+      console.log(`[VERBOSE] Notification successfully sent to recipient ${recipientEmail} with response ID:`, response);
+    } catch (error) {
+      console.error("[VERBOSE] Error in sendNotificationToOtherUser:", error);
+    }
+  }
 
   async function sendNotificationToAll(title, body) {
     try {
       const usersSnapshot = await db.ref('users').once('value');
       const users = usersSnapshot.val();
-      if (!users) return;
+      if (!users) {
+        console.log("[VERBOSE] No users found in database.");
+        return;
+      }
 
       const tokens = [];
       for (const key in users) {
@@ -122,19 +241,29 @@ function setupListeners() {
       }
 
       if (tokens.length === 0) {
-         console.log("No FCM tokens found in database. Skipping notification.");
+         console.log("[VERBOSE] No FCM tokens found in database. Skipping fallback notification.");
          return;
       }
 
       const message = {
         notification: { title, body },
         tokens: tokens,
+        android: {
+          priority: "high",
+          notification: {
+            sound: "default"
+          }
+        },
+        data: {
+          title: title,
+          body: body
+        }
       };
 
       const response = await admin.messaging().sendEachForMulticast(message);
-      console.log(`Notification sent: "${title}" - ${response.successCount} successful, ${response.failureCount} failed.`);
+      console.log(`[VERBOSE] Fallback Notification sent: "${title}" - ${response.successCount} successful, ${response.failureCount} failed.`);
     } catch (error) {
-      console.error("Error sending multicase notification: ", error);
+      console.error("[VERBOSE] Error sending fallback notification: ", error);
     }
   }
 }

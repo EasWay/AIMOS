@@ -68,8 +68,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             com.google.firebase.messaging.FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
                 if (task.isSuccessful) {
                     val token = task.result
+                    android.util.Log.d("FCM", "Successfully retrieved FCM token: $token")
                     val base64Email = android.util.Base64.encodeToString(email.toByteArray(), android.util.Base64.NO_WRAP)
                     firebaseDatabase.getReference("users").child(base64Email).child("fcmToken").setValue(token)
+                } else {
+                    android.util.Log.e("FCM", "Failed to retrieve FCM token automatically: ", task.exception)
                 }
             }
         }
@@ -217,8 +220,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             com.google.firebase.messaging.FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
                 if (task.isSuccessful) {
                     val token = task.result
+                    android.util.Log.d("FCM", "Successfully retrieved FCM token during login: $token")
                     val base64Email = android.util.Base64.encodeToString(cleanEmail.toByteArray(), android.util.Base64.NO_WRAP)
                     firebaseDatabase.getReference("users").child(base64Email).child("fcmToken").setValue(token)
+                } else {
+                    android.util.Log.e("FCM", "Failed to retrieve FCM token during login: ", task.exception)
                 }
             }
             return true
@@ -300,7 +306,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addTask(title: String, category: String, desc: String, time: String) {
         val key = tasksRef.push().key ?: java.util.UUID.randomUUID().toString()
-        val t = Task(id = Math.abs(key.hashCode()), firebaseKey = key, title = title, category = category, description = desc, timeToComplete = time)
+        val email = currentUserEmail.value ?: ""
+        val t = Task(
+            id = Math.abs(key.hashCode()), 
+            firebaseKey = key, 
+            title = title, 
+            category = category, 
+            description = desc, 
+            timeToComplete = time,
+            authorEmail = email,
+            lastUpdatedBy = email
+        )
         tasksRef.child(key).setValue(t)
 
         val isTutor = isMentorMode.value
@@ -315,16 +331,25 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             task.id.toString() 
         }
         val isCompleting = !task.isCompleted
+        val email = currentUserEmail.value ?: ""
 
         if (task.firebaseKey.isNotEmpty()) {
-            tasksRef.child(targetKey).updateChildren(mapOf("completed" to isCompleting))
+            tasksRef.child(targetKey).updateChildren(mapOf(
+                "completed" to isCompleting,
+                "lastUpdatedBy" to email
+            ))
         } else {
             viewModelScope.launch(Dispatchers.IO) {
                 dao.updateTask(task.copy(isCompleted = isCompleting))
             }
             // fallback attempt
             tasks.value.find { it.id == task.id }?.firebaseKey?.let { fbKey ->
-                if (fbKey.isNotEmpty()) tasksRef.child(fbKey).updateChildren(mapOf("completed" to isCompleting))
+                if (fbKey.isNotEmpty()) {
+                    tasksRef.child(fbKey).updateChildren(mapOf(
+                        "completed" to isCompleting,
+                        "lastUpdatedBy" to email
+                    ))
+                }
             }
         }
         
@@ -360,7 +385,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addQuestion(text: String, course: String, imageUri: String? = null) {
         val key = questionsRef.push().key ?: java.util.UUID.randomUUID().toString()
-        val q = Question(id = Math.abs(key.hashCode()), firebaseKey = key, text = text, course = course)
+        val email = currentUserEmail.value ?: ""
+        val q = Question(
+            id = Math.abs(key.hashCode()), 
+            firebaseKey = key, 
+            text = text, 
+            course = course,
+            authorEmail = email,
+            lastUpdatedBy = email
+        )
         questionsRef.child(key).setValue(q)
         
         val isTutor = isMentorMode.value
@@ -370,10 +403,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
     
     fun answerQuestion(question: Question, answer: String, answerImageUri: String? = null) {
+        val email = currentUserEmail.value ?: ""
         if (question.firebaseKey.isNotEmpty()) {
             val updates = mapOf<String, Any>(
                 "answer" to answer,
-                "status" to "Answered"
+                "status" to "Answered",
+                "lastUpdatedBy" to email
             )
             questionsRef.child(question.firebaseKey).updateChildren(updates)
         } else {
@@ -390,7 +425,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addReflection(date: String, content: String, mood: String) {
         val key = reflectionsRef.push().key ?: java.util.UUID.randomUUID().toString()
-        val ref = Reflection(id = Math.abs(key.hashCode()), firebaseKey = key, date = date, content = content, mood = mood)
+        val email = currentUserEmail.value ?: ""
+        val ref = Reflection(
+            id = Math.abs(key.hashCode()), 
+            firebaseKey = key, 
+            date = date, 
+            content = content, 
+            mood = mood,
+            authorEmail = email
+        )
         reflectionsRef.child(key).setValue(ref)
 
         val isTutor = isMentorMode.value
@@ -401,7 +444,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     
     fun saveMentorSession(date: String, agenda: String, feedback: String) {
         val key = sessionsRef.push().key ?: java.util.UUID.randomUUID().toString()
-        val session = MentorSession(id = Math.abs(key.hashCode()), firebaseKey = key, nextSessionDate = date, agenda = agenda, feedback = feedback)
+        val email = currentUserEmail.value ?: ""
+        val session = MentorSession(
+            id = Math.abs(key.hashCode()), 
+            firebaseKey = key, 
+            nextSessionDate = date, 
+            agenda = agenda, 
+            feedback = feedback,
+            authorEmail = email
+        )
         sessionsRef.child(key).setValue(session)
 
         val isTutor = isMentorMode.value
