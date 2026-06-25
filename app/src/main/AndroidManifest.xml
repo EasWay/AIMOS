@@ -30,6 +30,13 @@
         
         <receiver android:name=".AlarmReceiver" android:exported="false" />
         
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="aimos_channel_id" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@android:drawable/ic_dialog_info" />
+
         <service
             android:name=".MyFirebaseMessagingService"
             android:exported="true">

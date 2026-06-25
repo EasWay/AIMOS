@@ -1,3 +1,8 @@
+const path = require('path');
+// Load environment variables from the workspace root .env or local /server/.env
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+require('dotenv').config();
+
 const admin = require('firebase-admin');
 const express = require('express');
 
@@ -208,7 +213,8 @@ function setupListeners() {
         android: {
           priority: "high",
           notification: {
-            sound: "default"
+            sound: "default",
+            channelId: "aimos_channel_id"
           }
         },
         data: {
@@ -251,7 +257,8 @@ function setupListeners() {
         android: {
           priority: "high",
           notification: {
-            sound: "default"
+            sound: "default",
+            channelId: "aimos_channel_id"
           }
         },
         data: {

@@ -64,15 +64,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             loadDailyLoopState()
         }
         
-        currentUserEmail.value?.let { email ->
-            com.google.firebase.messaging.FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val token = task.result
-                    android.util.Log.d("FCM", "Successfully retrieved FCM token: $token")
-                    val base64Email = android.util.Base64.encodeToString(email.toByteArray(), android.util.Base64.NO_WRAP)
-                    firebaseDatabase.getReference("users").child(base64Email).child("fcmToken").setValue(token)
-                } else {
-                    android.util.Log.e("FCM", "Failed to retrieve FCM token automatically: ", task.exception)
+        // Observe currentUserEmail changes to keep the FCM token in sync in Realtime Database in real-time
+        viewModelScope.launch {
+            currentUserEmail.collect { email ->
+                if (email != null && email.isNotEmpty()) {
+                    com.google.firebase.messaging.FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                        if (task.isSuccessful) {
+                            val token = task.result
+                            android.util.Log.d("FCM", "Syncing FCM token for $email: $token")
+                            val base64Email = android.util.Base64.encodeToString(email.toByteArray(), android.util.Base64.NO_WRAP)
+                            firebaseDatabase.getReference("users").child(base64Email).child("fcmToken").setValue(token)
+                        } else {
+                            android.util.Log.e("FCM", "Failed to retrieve FCM token for $email: ", task.exception)
+                        }
+                    }
                 }
             }
         }
